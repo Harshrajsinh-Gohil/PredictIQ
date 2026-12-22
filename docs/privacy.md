@@ -91,9 +91,9 @@ assistant answers.
 
 ## Cookies and local storage
 
-- One cookie: `predictiq_refresh` (httpOnly, SameSite=Lax, path
-  `/api/v1/auth`; the `Secure` flag is on when `PREDICTIQ_ENV=production`). It
-  holds the refresh token.
+- One cookie: `refresh_token` (httpOnly, SameSite=Lax, path `/api/v1/auth`;
+  the `Secure` flag is on when `PREDICTIQ_ENV=production`). It holds the
+  refresh token.
 - Local storage in the browser: theme preference only. Access tokens stay in
   memory.
 

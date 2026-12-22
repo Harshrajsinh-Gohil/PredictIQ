@@ -141,6 +141,20 @@ UI from one container on port 8000. Data is kept in the `predictiq-data`
 volume. Run exactly one container/worker: background jobs, rate limits and
 login throttling are stored in process memory.
 
+Verify a running container (health, built SPA, login, refresh rotation, CSRF
+check, and with `--full` the upload, training, prediction, report and
+assistant flow):
+
+```bash
+docker compose logs predictiq > smoke.log
+python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \n  --email smoke@example.com --password 'Strong-Pass-2026!Zq' \n  --register --verify-from-log smoke.log --full
+```
+
+Email sending is not integrated. In the container, the verification link is
+written to the container log. The smoke script reads the last link from
+`smoke.log`. `.env.example` sets `PREDICTIQ_APP_URL=http://127.0.0.1:8000` so
+the logged link opens the app in the container.
+
 ## Project structure
 
 ```

@@ -10,8 +10,8 @@ and the schema is at `/openapi.json`. Docs are off when
 - Authentication: `Authorization: Bearer <access token>`. The access token is
   returned by login, refresh and registration. It is short-lived
   (`PREDICTIQ_ACCESS_TOKEN_MINUTES`, default 15).
-- Refresh cookie: `predictiq_refresh` (httpOnly, SameSite=Lax, path
-  `/api/v1/auth`). `POST /auth/refresh` rotates it. `refresh`, `logout` and
+- Refresh cookie: `refresh_token` (httpOnly, SameSite=Lax, Secure in
+  production, path `/api/v1/auth`). `POST /auth/refresh` rotates it. `refresh`, `logout` and
   `logout-all` require the header `X-Requested-With: PredictIQ`.
 - List endpoints use `limit` (1–100, default varies by endpoint) and return
   `next_cursor`; pass it back as `cursor`.

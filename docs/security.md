@@ -121,10 +121,11 @@ tokens, raw dataset rows or full prediction inputs.
 ## Logging and email
 
 - Email verification and password reset tokens are stored hashed and expire
-  (24 h and 60 min). In development, links are logged and tokens are returned
-  in the API response for local use. In production (`PREDICTIQ_ENV=production`)
-  tokens are not returned in responses; the app logs that email delivery is
-  not configured, so integrate an email sender before real production use.
+  (24 h and 60 min). Email sending is not integrated, so the verification and
+  reset links are written to the server log in every environment, including
+  production containers. Tokens are returned in API responses only when
+  `PREDICTIQ_ENV` is not `production`. Integrate an email sender and remove the
+  log fallback before a real public production launch.
 - Passwords, tokens and raw data are not written to logs.
 
 ## Privacy controls

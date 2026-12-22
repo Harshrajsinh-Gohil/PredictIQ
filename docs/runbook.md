@@ -36,9 +36,10 @@ The Docker image has a `HEALTHCHECK` on the readiness endpoint.
 ## Logs
 
 The app logs to standard output. Each line includes a request id where
-relevant. In development, verification and reset links are printed as warnings
-because email sending is not configured. In production, tokens are not logged
-or returned in responses.
+relevant. Email sending is not integrated, so verification and reset links are
+written to the log in every environment, including production containers. Read
+them with `docker compose logs predictiq | grep 'link for'`. Tokens are
+returned in API responses only outside production.
 
 Useful checks:
 
@@ -88,6 +89,24 @@ one backup, then start. Check `/api/v1/health/ready` and sign in.
 | 429 responses | Rate limit or login throttle | Wait for `Retry-After` seconds. Restart clears in-memory windows. |
 | Upload 415 or 400 | Unsupported format or malformed content | Check the file type, encoding and content. |
 | Model fails with `MODEL_INCOMPATIBLE` | Artifact changed, missing, or library version mismatch | Retrain the model. Do not edit files in storage by hand. |
+
+## Smoke check after deploy
+
+Run the deployment smoke test against a fresh or running server. It checks
+health, the built SPA, security headers, login, refresh rotation, the CSRF
+header check, and with `--full` the upload, training, prediction, batch,
+report and assistant flow:
+
+```bash
+docker compose logs predictiq > smoke.log
+python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \
+  --email smoke@example.com --password 'Strong-Pass-2026!Zq' \
+  --register --verify-from-log smoke.log --full
+```
+
+Use a password that does not contain the email name. The default login throttle
+allows 5 attempts per email and IP in 15 minutes. The script uses 3 logins
+with `--full`. Restart clears the in-memory counters.
 
 ## Admin tasks
 

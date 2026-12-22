@@ -53,15 +53,17 @@ days. This is an internship/MVP project, so there is no bug bounty.
 - [ ] Restrict `PREDICTIQ_CORS_ORIGINS` to your real frontend origin(s).
 - [ ] Protect the database file and storage folder with backups and file
       permissions. The container runs as a non-root user.
-- [ ] Keep email delivery configured outside the app. In development, tokens
-      are logged and returned in API responses; this does not happen when
-      `PREDICTIQ_ENV=production`.
+- [ ] Email delivery is not integrated. Verification and reset links are
+      written to the server log in all environments. Tokens are returned in
+      API responses only outside production. Add an email sender before a real
+      public production launch.
 - [ ] Review the admin accounts and the audit log regularly.
 
 ## Known limitations
 
 - Rate limiting, login throttling and the background job queue are in process
   memory. Run one process per deployment.
-- Email is logged, not sent, unless an SMTP integration is added.
+- Email is logged, not sent. Verification and reset links appear in the
+  server log (including container logs).
 - See [docs/security.md](docs/security.md) and
   [docs/threat_model.md](docs/threat_model.md) for details.
