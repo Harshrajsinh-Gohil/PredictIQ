@@ -33,7 +33,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/ backend/
 COPY --from=frontend /src/frontend/dist frontend/dist
 
-RUN mkdir -p /data/storage && chown -R predictiq:predictiq /data /app
+RUN mkdir -p /data/storage && chown -R predictiq:predictiq /data
 
 USER predictiq
 VOLUME ["/data"]

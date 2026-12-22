@@ -98,10 +98,9 @@ header check, and with `--full` the upload, training, prediction, batch,
 report and assistant flow:
 
 ```bash
-docker compose logs predictiq > smoke.log
 python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \
   --email smoke@example.com --password 'Strong-Pass-2026!Zq' \
-  --register --verify-from-log smoke.log --full
+  --register --compose-service predictiq --full
 ```
 
 Use a password that does not contain the email name. The default login throttle

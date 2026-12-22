@@ -1,11 +1,11 @@
 """Deployment smoke check for a running PredictIQ server (local or Docker).
 
-Typical Docker Compose use:
-    docker compose up --build -d
-    docker compose logs predictiq > smoke.log
+Typical Docker Compose use (from the repository root, after docker compose up -d):
     python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \
         --email smoke@example.com --password 'Strong-Pass-2026!Zq' \
-        --register --verify-from-log smoke.log
+        --register --compose-service predictiq
+
+Use --verify-from-log FILE instead if you saved the server log to a file.
 
 What it checks:
   1. /api/v1/health and /api/v1/health/ready
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -92,6 +93,25 @@ def check_http(client: httpx.Client, args) -> None:
     print(f"info /docs status: {docs.status_code} (404 is expected when PREDICTIQ_ENV=production)")
 
 
+def read_server_log(args) -> str:
+    """Return the server log text from --verify-from-log or docker compose logs."""
+    if args.verify_from_log:
+        return Path(args.verify_from_log).read_text(encoding="utf-8", errors="replace")
+    try:
+        result = subprocess.run(
+            ["docker", "compose", "logs", args.compose_service],
+            cwd=str(HERE.parent),
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        fail(f"could not run docker compose logs: {exc}")
+    if result.returncode != 0:
+        fail(f"docker compose logs {args.compose_service} failed: {result.stderr[:300]}")
+    return result.stdout + result.stderr
+
+
 def register_and_verify(client: httpx.Client, args) -> None:
     if not args.register:
         return
@@ -109,15 +129,15 @@ def register_and_verify(client: httpx.Client, args) -> None:
     token = (data.get("dev_verification_token") or "").strip()
     if token:
         ok("registration returned a development verification token")
-    elif args.verify_from_log:
-        log_text = Path(args.verify_from_log).read_text(encoding="utf-8", errors="replace")
-        matches = re.findall(r"verify-email\?token=([A-Za-z0-9_\-]+)", log_text)
+    elif args.verify_from_log or args.compose_service:
+        source = args.verify_from_log or f"docker compose logs {args.compose_service}"
+        matches = re.findall(r"verify-email\?token=([A-Za-z0-9_\-]+)", read_server_log(args))
         if not matches:
-            fail(f"no verification link found in {args.verify_from_log}")
+            fail(f"no verification link found in {source}")
         token = matches[-1]
-        ok("verification token found in server log")
+        ok(f"verification token found in server log ({source})")
     elif data:
-        fail("server did not return a verification token (production mode) and no --verify-from-log was given")
+        fail("server did not return a verification token (production mode). Pass --compose-service predictiq or --verify-from-log FILE.")
     if token:
         r = client.post("/api/v1/auth/verify-email", json={"token": token})
         if r.status_code == 200:
@@ -205,6 +225,7 @@ def main() -> int:
     parser.add_argument("--password", required=True)
     parser.add_argument("--register", action="store_true", help="Create the account if it does not exist")
     parser.add_argument("--verify-from-log", help="Log file to read the verification link from (production mode)")
+    parser.add_argument("--compose-service", help="Read the verification link from 'docker compose logs <service>' (production mode)")
     parser.add_argument("--full", action="store_true", help="Also run upload, training, predictions, reports and assistant")
     args = parser.parse_args()
 

@@ -146,16 +146,16 @@ check, and with `--full` the upload, training, prediction, report and
 assistant flow):
 
 ```bash
-docker compose logs predictiq > smoke.log
 python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \
   --email smoke@example.com --password 'Strong-Pass-2026!Zq' \
-  --register --verify-from-log smoke.log --full
+  --register --compose-service predictiq --full
 ```
 
 Email sending is not integrated. In the container, the verification link is
-written to the container log. The smoke script reads the last link from
-`smoke.log`. `.env.example` sets `PREDICTIQ_APP_URL=http://127.0.0.1:8000` so
-the logged link opens the app in the container.
+written to the container log. The smoke script reads the last link with
+`docker compose logs predictiq`. `.env.example` sets
+`PREDICTIQ_APP_URL=http://127.0.0.1:8000` so the logged link opens the app in
+the container.
 
 ## Project structure
 
