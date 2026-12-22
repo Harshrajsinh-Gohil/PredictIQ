@@ -1,0 +1,21 @@
+services:
+  predictiq:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    image: predictiq:1.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      # These override values in .env so data always lands in the volume.
+      PREDICTIQ_ENV: production
+      PREDICTIQ_DATABASE_URL: sqlite:////data/predictiq.db
+      PREDICTIQ_STORAGE_DIR: /data/storage
+    volumes:
+      - predictiq-data:/data
+
+volumes:
+  predictiq-data:
