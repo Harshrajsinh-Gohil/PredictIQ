@@ -147,7 +147,9 @@ assistant flow):
 
 ```bash
 docker compose logs predictiq > smoke.log
-python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \n  --email smoke@example.com --password 'Strong-Pass-2026!Zq' \n  --register --verify-from-log smoke.log --full
+python samples/deploy_smoke.py --base-url http://127.0.0.1:8000 \
+  --email smoke@example.com --password 'Strong-Pass-2026!Zq' \
+  --register --verify-from-log smoke.log --full
 ```
 
 Email sending is not integrated. In the container, the verification link is
