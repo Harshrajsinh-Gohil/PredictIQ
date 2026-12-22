@@ -355,7 +355,15 @@ export default function AdminPage() {
                   <span key="k" className="font-mono text-xs">{f.key}</span>,
                   <Badge key="e" tone={f.enabled ? "green" : "slate"}>{f.enabled ? "On" : "Off"}</Badge>,
                   f.updated_at ? fmtDate(f.updated_at, false) : "—",
-                  <Button key="b" size="sm" variant={f.enabled ? "secondary" : "primary"} loading={flagBusy === f.key} onClick={() => toggleFlag(f)}>{f.enabled ? "Turn off" : "Turn on"}</Button>,
+                  <Button
+                    key="b"
+                    size="sm"
+                    variant={f.enabled ? "secondary" : "primary"}
+                    loading={flagBusy === f.key}
+                    disabled={f.key.startsWith("domain_")}
+                    title={f.key.startsWith("domain_") ? "Domain engines cannot be enabled in v1.0." : undefined}
+                    onClick={() => toggleFlag(f)}
+                  >{f.enabled ? "Turn off" : "Turn on"}</Button>,
                   <span key="n" className="text-xs text-slate-500 dark:text-slate-400">{f.key.startsWith("domain_") ? "v2 domain engine — cannot be enabled in v1.0" : f.key === "what_if_analysis" ? "v1.1 feature" : f.key === "mfa_totp" ? "v1.1 security feature" : f.key === "onnx_serving" ? "v1.1 serving option" : "Platform feature"}</span>,
                 ])}
               />

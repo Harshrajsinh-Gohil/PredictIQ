@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { DataTable } from "../components/DataTable";
 import { Alert, Badge, Button, Card, EmptyState, KeyValue, LoadingBlock, Modal, PageHeader, Tabs } from "../components/ui";
@@ -33,6 +33,7 @@ export default function DatasetExplorerPage() {
   const { datasetId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [dataset, setDataset] = useState<any | null>(null);
   const [versions, setVersions] = useState<any[]>([]);
@@ -41,6 +42,7 @@ export default function DatasetExplorerPage() {
   const [loading, setLoading] = useState(true);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice] = useState<string | null>((location.state as any)?.notice || null);
   const [tab, setTab] = useState("overview");
 
   const [preview, setPreview] = useState<any | null>(null);
@@ -88,6 +90,15 @@ export default function DatasetExplorerPage() {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    // Show the one-time notice from navigation state (for example after cleaning),
+    // then clear it from history so a reload does not show it again.
+    if ((location.state as any)?.notice) {
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!datasetId || !versionId) return;
@@ -220,6 +231,7 @@ export default function DatasetExplorerPage() {
         }
       />
 
+      {notice && <Alert tone="success" className="mb-4">{notice}</Alert>}
       {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

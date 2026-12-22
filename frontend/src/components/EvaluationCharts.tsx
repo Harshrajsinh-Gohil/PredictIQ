@@ -200,7 +200,8 @@ export function LocalExplanationChart({ local }: { local: any }) {
       />
       <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         {local.method_label ? `Method: ${local.method_label}. ` : ""}Red bars push the model output up, blue bars push it down.{" "}
-        {local.base_value != null ? `Base value: ${fmtMetric(local.base_value)}. ` : ""}
+        {local.base_value != null ? `Base value${local.space === "log_odds" ? " (log-odds)" : ""}: ${fmtMetric(local.base_value)}. ` : ""}
+        {local.space === "log_odds" ? "Classification contributions are log-odds margins for the predicted class. " : ""}
         {local.caution || "Explanations describe the model, not real-world causes."}
       </p>
     </div>

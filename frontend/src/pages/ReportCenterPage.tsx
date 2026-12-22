@@ -27,17 +27,21 @@ export default function ReportCenterPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteBusyId, setDeleteBusyId] = useState<string | null>(null);
   const pollRef = useRef<number | null>(null);
+  const lastCreatedRef = useRef<string | null>(null);
 
   const loadReports = useCallback(async (nextCursor?: string | null) => {
     if (nextCursor) setLoadingMore(true);
     else setLoading(true);
     try {
       const res = await api<any>(`/reports?limit=20${nextCursor ? `&cursor=${encodeURIComponent(nextCursor)}` : ""}`);
-      setReports((prev) => (nextCursor ? [...prev, ...(res.items || [])] : res.items || []));
+      const items = res.items || [];
+      setReports((prev) => (nextCursor ? [...prev, ...items] : items));
       setCursor(res.next_cursor || null);
       setError(null);
+      return items as any[];
     } catch (err) {
       setError(errorMessage(err));
+      return [] as any[];
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -71,12 +75,27 @@ export default function ReportCenterPage() {
       pollRef.current = null;
     }
     if (pending) {
-      pollRef.current = window.setTimeout(() => loadReports(), 2500);
+      pollRef.current = window.setTimeout(() => loadReports(), 850);
     }
     return () => {
       if (pollRef.current) window.clearTimeout(pollRef.current);
     };
   }, [reports, loadReports]);
+
+  // Replace the "requested" notice once the new report finishes.
+  useEffect(() => {
+    const id = lastCreatedRef.current;
+    if (!id) return;
+    const created = reports.find((r) => r.id === id);
+    if (!created) return;
+    if (created.status === "succeeded") {
+      setNotice(`Report is ready (${FORMAT_LABEL[created.format] || created.format}). Download it below.`);
+      lastCreatedRef.current = null;
+    } else if (created.status === "failed") {
+      setNotice(null);
+      lastCreatedRef.current = null;
+    }
+  }, [reports]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,9 +108,15 @@ export default function ReportCenterPage() {
     setCreating(true);
     try {
       const res = await api<any>("/reports", { method: "POST", body: { model_id: modelId, format, narrative_mode: narrativeMode, include_predictions: includePredictions } });
-      setNotice(`Report requested (${FORMAT_LABEL[format]}). It is generated in the background and appears below when ready.`);
-      await loadReports();
-      if (res.report?.status === "succeeded") setNotice(`Report is ready (${FORMAT_LABEL[format]}).`);
+      lastCreatedRef.current = res.report?.id || null;
+      const items = await loadReports();
+      const fresh = items.find((r: any) => r.id === res.report?.id);
+      if ((fresh?.status || res.report?.status) === "succeeded") {
+        setNotice(`Report is ready (${FORMAT_LABEL[format]}). Download it below.`);
+        lastCreatedRef.current = null;
+      } else {
+        setNotice(`Report requested (${FORMAT_LABEL[format]}). It is generated in the background and appears below when ready.`);
+      }
     } catch (err) {
       setCreateError(errorMessage(err));
     } finally {

@@ -330,7 +330,7 @@ export default function DataCleaningPage() {
 
           <Card
             title={`Steps to apply (${queue.length})`}
-            subtitle="These steps run in order on the current version (v{currentVersion.version_no})."
+            subtitle={`These steps run in order on the current version (v${currentVersion.version_no}).`}
             actions={queue.length > 0 ? <Button variant="ghost" size="sm" onClick={() => setQueue([])}>Clear queue</Button> : undefined}
           >
             {queue.length === 0 ? (

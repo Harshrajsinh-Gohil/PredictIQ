@@ -331,7 +331,7 @@ export default function TrainingSetupPage() {
                         <span className="text-xs text-slate-500">No suitable grouping column.</span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Per-group metrics on the test set. descriptive only.</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Per-group metrics on the test set. Descriptive only.</p>
                   </div>
                   <div>
                     <label htmlFor="tr-group" className="label">Grouped split column (optional)</label>

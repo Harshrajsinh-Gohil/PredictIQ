@@ -55,8 +55,12 @@ def _safe_float(value: Any) -> float | None:
     return f
 
 
-def _shap_matrix(bundle: dict[str, Any], Z: np.ndarray):
-    """Return (sv, base_value, method) for the transformed matrix Z, or (None, None, None)."""
+def _shap_matrix(bundle: dict[str, Any], Z: np.ndarray, background_Z: np.ndarray | None = None):
+    """Return (sv, base_value, method) for the transformed matrix Z, or (None, None, None).
+
+    For linear models the explainer needs a background matrix (the reference
+distribution). Pass background_Z when Z holds only the rows to explain.
+    """
     import shap
 
     _, model = _model_parts(bundle)
@@ -86,7 +90,8 @@ def _shap_matrix(bundle: dict[str, Any], Z: np.ndarray):
                     base_value = None
             return sv, base_value, "shap_tree"
         if _is_linear(model):
-            masker = Z if Z.shape[0] <= 100 else shap.sample(Z, 100, random_state=42)
+            masker_source = background_Z if background_Z is not None else Z
+            masker = masker_source if masker_source.shape[0] <= 100 else shap.sample(masker_source, 100, random_state=42)
             explainer = shap.LinearExplainer(model, masker)
             sv = explainer.shap_values(Z)
             return sv, explainer.expected_value, "shap_linear"
@@ -207,9 +212,18 @@ def _local_contributions_from_row(bundle: dict[str, Any], raw_row: pd.DataFrame,
     contributions_t = None
     base_value = None
     method = None
+    flip_binary_base = False
 
-    # _shap_matrix on a single row: background is not needed for tree/linear explainers.
-    sv, base_value, method = _shap_matrix(bundle, Z)
+    # Linear explainers must use the training background as the reference, not the
+    # single row being explained (that would give zero contributions).
+    background_Z = None
+    background = bundle.get("background")
+    if background is not None:
+        try:
+            background_Z = preprocess.transform(background)
+        except Exception:
+            background_Z = None
+    sv, base_value, method = _shap_matrix(bundle, Z, background_Z=background_Z)
     if sv is not None:
         try:
             if isinstance(sv, list):
@@ -237,6 +251,7 @@ def _local_contributions_from_row(bundle: dict[str, Any], raw_row: pd.DataFrame,
                 if task_type == "classification" and n_classes == 2 and predicted_class_idx == 0 and np.ndim(sv) == 2:
                     # 2-D output for binary models refers to the positive class; flip sign for class 0.
                     contributions_t = -contributions_t
+                    flip_binary_base = True
         except Exception:
             contributions_t = None
             method = None
@@ -291,9 +306,13 @@ def _local_contributions_from_row(bundle: dict[str, Any], raw_row: pd.DataFrame,
                 base_out = float(arr.ravel()[0])
         except Exception:
             base_out = None
+    if flip_binary_base and _safe_float(base_out) is not None:
+        # The base value refers to the positive class too, so flip it with the contributions.
+        base_out = -float(base_out)
     return {
         "method": method,
         "method_label": _family_label(method or ""),
+        "space": "log_odds" if task_type == "classification" else "target_units",
         "base_value": round(float(base_out), 6) if base_out is not None and _safe_float(base_out) is not None else None,
         "contributions": rows[:30],
         "caution": CAUTION,
